@@ -1,0 +1,37 @@
+name: Sample Cron Check
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Record trigger time
+        run: |
+          UTC_TS=$(date -u '+%Y-%m-%d %H:%M:%S')
+          IST_TS=$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M:%S')
+          echo "event=${{ github.event_name }} schedule=${{ github.event.schedule }} run=${{ github.run_number }} utc=$UTC_TS ist=$IST_TS" >> ping.log
+          {
+            echo "### Sample Cron Check"
+            echo "- Event: \`${{ github.event_name }}\`"
+            echo "- Schedule: \`${{ github.event.schedule }}\`"
+            echo "- UTC: $UTC_TS"
+            echo "- IST: $IST_TS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ping.log
+          git diff --staged --quiet || git commit -m "chore: cron sample log [skip ci]"
+          git push
